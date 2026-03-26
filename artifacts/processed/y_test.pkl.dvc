@@ -1,0 +1,5 @@
+outs:
+- md5: 2fc5824c870f75a24c65a6bb7e09c607
+  size: 640812
+  hash: md5
+  path: y_test.pkl

@@ -1,0 +1,5 @@
+outs:
+- md5: 8105f087614cac81ba64b13ae5942cd3
+  size: 2240241
+  hash: md5
+  path: X_test.pkl

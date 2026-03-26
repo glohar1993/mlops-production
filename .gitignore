@@ -1,5 +1,24 @@
 venv/
 MLOPS_PROJECT_9.egg-info/
+*.egg-info/
+
+# ── Logs ─────────────────────────────────────────────────────
+logs/
+*.log
+
+# ── MLflow local runs ─────────────────────────────────────────
+mlruns/
+mlruns_test/
+
+# ── Ephemeral batch/test outputs ──────────────────────────────
+artifacts/batch_results/
+artifacts/ab_test/
+artifacts/canary/
+
+# ── OS / misc ─────────────────────────────────────────────────
+.DS_Store
+*.DS_Store
+Thumbs.db
 
 # ── Terraform ────────────────────────────────────────────────
 terraform/*.pem

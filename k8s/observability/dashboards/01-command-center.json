@@ -1,0 +1,480 @@
+{
+  "uid": "mlops-command",
+  "title": "MLOps — Command Center",
+  "description": "Single pane of glass: all critical MLOps signals in one screen. Wall-display dashboard for ops teams.",
+  "tags": ["mlops", "production", "command-center"],
+  "timezone": "browser",
+  "refresh": "30s",
+  "time": {"from": "now-1h", "to": "now"},
+  "schemaVersion": 38,
+  "version": 1,
+  "editable": true,
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 0,
+        "datasource": {"type": "prometheus", "uid": "prometheus"},
+        "enable": true,
+        "hide": false,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Retraining Events",
+        "expr": "increase(ml_retraining_total[1m]) > 0",
+        "step": "60s",
+        "titleFormat": "Model Retrain Triggered",
+        "textFormat": "Retraining pipeline started",
+        "type": "alert"
+      }
+    ]
+  },
+  "links": [
+    {"title": "Model Performance", "url": "/d/mlops-model-perf", "type": "link", "targetBlank": false},
+    {"title": "Drift Monitoring",  "url": "/d/mlops-drift",      "type": "link", "targetBlank": false},
+    {"title": "Pipeline",          "url": "/d/mlops-pipeline",   "type": "link", "targetBlank": false},
+    {"title": "Logs",              "url": "/d/mlops-logs",       "type": "link", "targetBlank": false}
+  ],
+  "panels": [
+
+    {
+      "id": 1, "type": "stat", "title": "Model Status",
+      "description": "Is the ML model loaded and serving predictions?",
+      "gridPos": {"x": 0, "y": 0, "w": 3, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"expr": "ml_model_loaded", "refId": "A", "instant": true}],
+      "options": {
+        "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+        "colorMode": "background", "graphMode": "none", "justifyMode": "center", "textMode": "value_and_name",
+        "text": {"titleSize": 12, "valueSize": 28}
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "mappings": [{"type": "value", "options": {
+            "0": {"text": "DOWN",    "color": "red"},
+            "1": {"text": "LIVE",   "color": "green"}
+          }}],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}
+        }, "overrides": []
+      }
+    },
+
+    {
+      "id": 2, "type": "stat", "title": "Model Accuracy",
+      "description": "Current accuracy on test set. Alert threshold: <85%.",
+      "gridPos": {"x": 3, "y": 0, "w": 3, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"expr": "ml_model_accuracy", "refId": "A", "instant": true}],
+      "options": {
+        "reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "background", "graphMode": "area",
+        "text": {"titleSize": 12, "valueSize": 28}
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit", "decimals": 2,
+          "thresholds": {"mode": "absolute", "steps": [
+            {"color": "red", "value": null}, {"color": "orange", "value": 0.85}, {"color": "green", "value": 0.90}
+          ]}
+        }, "overrides": []
+      }
+    },
+
+    {
+      "id": 3, "type": "stat", "title": "Drift Status",
+      "description": "Data drift level. CRITICAL triggers auto-retrain.",
+      "gridPos": {"x": 6, "y": 0, "w": 3, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"expr": "ml_drift_status", "refId": "A", "instant": true}],
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "background", "graphMode": "none",
+        "text": {"titleSize": 12, "valueSize": 22}
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "mappings": [{"type": "value", "options": {
+            "0": {"text": "OK",       "color": "green"},
+            "1": {"text": "WARNING",  "color": "orange"},
+            "2": {"text": "CRITICAL", "color": "red"}
+          }}],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 1}, {"color": "red", "value": 2}]}
+        }, "overrides": []
+      }
+    },
+
+    {
+      "id": 4, "type": "stat", "title": "Drift PSI Score",
+      "description": "Population Stability Index. >0.2 = CRITICAL.",
+      "gridPos": {"x": 9, "y": 0, "w": 3, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"expr": "ml_prediction_drift_score", "refId": "A", "instant": true}],
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "background", "graphMode": "area",
+        "text": {"titleSize": 12, "valueSize": 28}
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none", "decimals": 4,
+          "thresholds": {"mode": "absolute", "steps": [
+            {"color": "green", "value": null}, {"color": "orange", "value": 0.1}, {"color": "red", "value": 0.2}
+          ]}
+        }, "overrides": []
+      }
+    },
+
+    {
+      "id": 5, "type": "stat", "title": "P99 Latency",
+      "description": "99th percentile prediction latency. SLO: <500ms.",
+      "gridPos": {"x": 12, "y": 0, "w": 3, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"expr": "slo:prediction_latency_p99_ms", "refId": "A", "instant": true}],
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "background", "graphMode": "area",
+        "text": {"titleSize": 12, "valueSize": 28}
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms", "decimals": 0,
+          "thresholds": {"mode": "absolute", "steps": [
+            {"color": "green", "value": null}, {"color": "orange", "value": 500}, {"color": "red", "value": 1000}
+          ]}
+        }, "overrides": []
+      }
+    },
+
+    {
+      "id": 6, "type": "stat", "title": "Error Rate",
+      "description": "Prediction HTTP 5xx error rate. SLO: <1%.",
+      "gridPos": {"x": 15, "y": 0, "w": 3, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"expr": "slo:prediction_error_rate_pct", "refId": "A", "instant": true}],
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "background", "graphMode": "area",
+        "text": {"titleSize": 12, "valueSize": 28}
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent", "decimals": 2,
+          "thresholds": {"mode": "absolute", "steps": [
+            {"color": "green", "value": null}, {"color": "orange", "value": 1.0}, {"color": "red", "value": 5.0}
+          ]}
+        }, "overrides": []
+      }
+    },
+
+    {
+      "id": 7, "type": "stat", "title": "Throughput",
+      "description": "Predictions per second across all pods.",
+      "gridPos": {"x": 18, "y": 0, "w": 3, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"expr": "slo:prediction_throughput_rps", "refId": "A", "instant": true}],
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "value", "graphMode": "area",
+        "text": {"titleSize": 12, "valueSize": 28}
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps", "decimals": 2,
+          "thresholds": {"mode": "absolute", "steps": [
+            {"color": "red", "value": null}, {"color": "orange", "value": 0.5}, {"color": "green", "value": 1.0}
+          ]}
+        }, "overrides": []
+      }
+    },
+
+    {
+      "id": 8, "type": "stat", "title": "🔔 Firing Alerts",
+      "description": "Number of active Prometheus alerts (excluding Watchdog heartbeat).",
+      "gridPos": {"x": 21, "y": 0, "w": 3, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"expr": "count(ALERTS{alertstate=\"firing\",alertname!=\"Watchdog\"}) or vector(0)", "refId": "A", "instant": true}],
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "background", "graphMode": "none",
+        "text": {"titleSize": 12, "valueSize": 28}
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {"mode": "absolute", "steps": [
+            {"color": "green", "value": null}, {"color": "yellow", "value": 1}, {"color": "red", "value": 3}
+          ]}
+        }, "overrides": []
+      }
+    },
+
+    {
+      "id": 9, "type": "row", "title": "⚡ API Performance & SLO",
+      "gridPos": {"x": 0, "y": 4, "w": 24, "h": 1},
+      "collapsed": false
+    },
+
+    {
+      "id": 10, "type": "timeseries", "title": "Request Rate by HTTP Status",
+      "description": "Volume of requests split by success (2xx), client error (4xx), server error (5xx).",
+      "gridPos": {"x": 0, "y": 5, "w": 8, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [
+        {"expr": "rate(flask_http_request_total{status=~\"2..\"}[1m])", "legendFormat": "2xx Success",      "refId": "A"},
+        {"expr": "rate(flask_http_request_total{status=~\"4..\"}[1m])", "legendFormat": "4xx Client Error", "refId": "B"},
+        {"expr": "rate(flask_http_request_total{status=~\"5..\"}[1m])", "legendFormat": "5xx Server Error", "refId": "C"}
+      ],
+      "options": {
+        "tooltip": {"mode": "multi", "sort": "desc"},
+        "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["last", "mean", "max"]}
+      },
+      "fieldConfig": {
+        "defaults": {"unit": "reqps", "decimals": 2, "custom": {"lineWidth": 2, "fillOpacity": 10}},
+        "overrides": [
+          {"matcher": {"id": "byName", "options": "2xx Success"},      "properties": [{"id": "color", "value": {"fixedColor": "green",  "mode": "fixed"}}]},
+          {"matcher": {"id": "byName", "options": "4xx Client Error"}, "properties": [{"id": "color", "value": {"fixedColor": "orange", "mode": "fixed"}}]},
+          {"matcher": {"id": "byName", "options": "5xx Server Error"}, "properties": [{"id": "color", "value": {"fixedColor": "red",    "mode": "fixed"}}]}
+        ]
+      }
+    },
+
+    {
+      "id": 11, "type": "timeseries", "title": "Latency Percentiles — p50 / p95 / p99",
+      "description": "End-to-end HTTP latency. SLO: p95 < 500ms, p99 < 1s. Orange line = 500ms SLO boundary.",
+      "gridPos": {"x": 8, "y": 5, "w": 8, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [
+        {"expr": "histogram_quantile(0.50, rate(flask_http_request_duration_seconds_bucket[5m])) * 1000", "legendFormat": "p50 median", "refId": "A"},
+        {"expr": "histogram_quantile(0.95, rate(flask_http_request_duration_seconds_bucket[5m])) * 1000", "legendFormat": "p95",        "refId": "B"},
+        {"expr": "histogram_quantile(0.99, rate(flask_http_request_duration_seconds_bucket[5m])) * 1000", "legendFormat": "p99",        "refId": "C"},
+        {"expr": "vector(500)",  "legendFormat": "SLO 500ms", "refId": "D"},
+        {"expr": "vector(1000)", "legendFormat": "SLO 1000ms", "refId": "E"}
+      ],
+      "options": {
+        "tooltip": {"mode": "multi", "sort": "desc"},
+        "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["last", "mean", "max"]}
+      },
+      "fieldConfig": {
+        "defaults": {"unit": "ms", "decimals": 1, "custom": {"lineWidth": 2, "fillOpacity": 5}},
+        "overrides": [
+          {"matcher": {"id": "byName", "options": "SLO 500ms"},  "properties": [{"id": "custom.lineStyle", "value": {"dash": [10,10], "fill": "dash"}}, {"id": "color", "value": {"fixedColor": "orange", "mode": "fixed"}}, {"id": "custom.lineWidth", "value": 1}]},
+          {"matcher": {"id": "byName", "options": "SLO 1000ms"}, "properties": [{"id": "custom.lineStyle", "value": {"dash": [10,10], "fill": "dash"}}, {"id": "color", "value": {"fixedColor": "red", "mode": "fixed"}},    {"id": "custom.lineWidth", "value": 1}]}
+        ]
+      }
+    },
+
+    {
+      "id": 12, "type": "timeseries", "title": "Error Rate % (SLO: < 1%)",
+      "description": "Percentage of requests returning errors. Red band above 1% = SLO breach.",
+      "gridPos": {"x": 16, "y": 5, "w": 8, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [
+        {"expr": "slo:prediction_error_rate_pct", "legendFormat": "Error Rate %", "refId": "A"},
+        {"expr": "vector(1.0)", "legendFormat": "SLO 1% threshold", "refId": "B"}
+      ],
+      "options": {
+        "tooltip": {"mode": "single"},
+        "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["last", "mean", "max"]}
+      },
+      "fieldConfig": {
+        "defaults": {"unit": "percent", "decimals": 2, "min": 0, "custom": {"lineWidth": 2, "fillOpacity": 20},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 1.0}, {"color": "red", "value": 5.0}]}
+        },
+        "overrides": [
+          {"matcher": {"id": "byName", "options": "SLO 1% threshold"}, "properties": [{"id": "color", "value": {"fixedColor": "red", "mode": "fixed"}}, {"id": "custom.lineStyle", "value": {"dash": [10,10], "fill": "dash"}}, {"id": "custom.lineWidth", "value": 1}]}
+        ]
+      }
+    },
+
+    {
+      "id": 13, "type": "row", "title": "🤖 Model Health & Drift",
+      "gridPos": {"x": 0, "y": 13, "w": 24, "h": 1},
+      "collapsed": false
+    },
+
+    {
+      "id": 14, "type": "timeseries", "title": "Model Accuracy Over Time",
+      "description": "Accuracy on test set after each retrain. Below 85% fires critical alert.",
+      "gridPos": {"x": 0, "y": 14, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [
+        {"expr": "ml_model_accuracy",    "legendFormat": "Accuracy",         "refId": "A"},
+        {"expr": "vector(0.90)",         "legendFormat": "Target 90%",        "refId": "B"},
+        {"expr": "vector(0.85)",         "legendFormat": "Alert threshold 85%", "refId": "C"},
+        {"expr": "ml_prediction_confidence_avg", "legendFormat": "Avg Confidence", "refId": "D"}
+      ],
+      "options": {
+        "tooltip": {"mode": "multi"},
+        "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["last", "min", "max"]}
+      },
+      "fieldConfig": {
+        "defaults": {"unit": "percentunit", "decimals": 3, "min": 0.5, "max": 1.0, "custom": {"lineWidth": 2, "fillOpacity": 10},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "orange", "value": 0.85}, {"color": "green", "value": 0.90}]}
+        },
+        "overrides": [
+          {"matcher": {"id": "byName", "options": "Target 90%"},         "properties": [{"id": "color", "value": {"fixedColor": "green",  "mode": "fixed"}}, {"id": "custom.lineStyle", "value": {"dash": [10,10], "fill": "dash"}}, {"id": "custom.lineWidth", "value": 1}]},
+          {"matcher": {"id": "byName", "options": "Alert threshold 85%"}, "properties": [{"id": "color", "value": {"fixedColor": "orange", "mode": "fixed"}}, {"id": "custom.lineStyle", "value": {"dash": [10,10], "fill": "dash"}}, {"id": "custom.lineWidth", "value": 1}]},
+          {"matcher": {"id": "byName", "options": "Avg Confidence"},      "properties": [{"id": "color", "value": {"fixedColor": "blue",   "mode": "fixed"}}, {"id": "custom.lineWidth", "value": 1}, {"id": "custom.fillOpacity", "value": 0}]}
+        ]
+      }
+    },
+
+    {
+      "id": 15, "type": "timeseries", "title": "Drift Score (PSI) — Prediction & Feature",
+      "description": "Population Stability Index. Orange line=WARNING(0.1), Red line=CRITICAL(0.2). Crossing CRITICAL triggers auto-retraining.",
+      "gridPos": {"x": 12, "y": 14, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [
+        {"expr": "ml_prediction_drift_score", "legendFormat": "Prediction Drift (PSI)", "refId": "A"},
+        {"expr": "ml_feature_drift_score",    "legendFormat": "Feature Drift (PSI)",    "refId": "B"},
+        {"expr": "vector(0.1)",               "legendFormat": "WARNING 0.1",             "refId": "C"},
+        {"expr": "vector(0.2)",               "legendFormat": "CRITICAL 0.2",            "refId": "D"}
+      ],
+      "options": {
+        "tooltip": {"mode": "multi"},
+        "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["last", "mean", "max"]}
+      },
+      "fieldConfig": {
+        "defaults": {"unit": "none", "decimals": 4, "min": 0, "custom": {"lineWidth": 2, "fillOpacity": 15},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 0.1}, {"color": "red", "value": 0.2}]}
+        },
+        "overrides": [
+          {"matcher": {"id": "byName", "options": "WARNING 0.1"},  "properties": [{"id": "color", "value": {"fixedColor": "orange", "mode": "fixed"}}, {"id": "custom.lineStyle", "value": {"dash": [8,8], "fill": "dash"}}, {"id": "custom.lineWidth", "value": 1}]},
+          {"matcher": {"id": "byName", "options": "CRITICAL 0.2"}, "properties": [{"id": "color", "value": {"fixedColor": "red",    "mode": "fixed"}}, {"id": "custom.lineStyle", "value": {"dash": [8,8], "fill": "dash"}}, {"id": "custom.lineWidth", "value": 1}]}
+        ]
+      }
+    },
+
+    {
+      "id": 16, "type": "row", "title": "🔄 Pipeline & Predictions",
+      "gridPos": {"x": 0, "y": 22, "w": 24, "h": 1},
+      "collapsed": false
+    },
+
+    {
+      "id": 17, "type": "timeseries", "title": "DAG Run Outcomes (Success vs Failure)",
+      "description": "Airflow DAG completions. Each spike = one DAG run completing. Failures trigger critical alert.",
+      "gridPos": {"x": 0, "y": 23, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [
+        {"expr": "increase(ml_dag_runs_total{status=\"success\"}[5m])", "legendFormat": "✅ {{dag_id}} success", "refId": "A"},
+        {"expr": "increase(ml_dag_runs_total{status=\"failure\"}[5m])", "legendFormat": "❌ {{dag_id}} failure", "refId": "B"},
+        {"expr": "increase(ml_dag_runs_total{status=\"retry\"}[5m])",   "legendFormat": "⚠️ {{dag_id}} retry",   "refId": "C"}
+      ],
+      "options": {
+        "tooltip": {"mode": "multi"},
+        "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["sum"]}
+      },
+      "fieldConfig": {
+        "defaults": {"unit": "short", "decimals": 0, "custom": {"lineWidth": 0, "fillOpacity": 80, "drawStyle": "bars", "barAlignment": 0}},
+        "overrides": [
+          {"matcher": {"id": "byRegexp", "options": ".*success"}, "properties": [{"id": "color", "value": {"fixedColor": "green",  "mode": "fixed"}}]},
+          {"matcher": {"id": "byRegexp", "options": ".*failure"}, "properties": [{"id": "color", "value": {"fixedColor": "red",    "mode": "fixed"}}]},
+          {"matcher": {"id": "byRegexp", "options": ".*retry"},   "properties": [{"id": "color", "value": {"fixedColor": "orange", "mode": "fixed"}}]}
+        ]
+      }
+    },
+
+    {
+      "id": 18, "type": "piechart", "title": "Prediction Class Distribution",
+      "description": "Share of predictions by efficiency class. Should match expected business distribution.",
+      "gridPos": {"x": 12, "y": 23, "w": 6, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"expr": "ml_predictions_total", "legendFormat": "{{result}}", "refId": "A", "instant": true}],
+      "options": {
+        "reduceOptions": {"calcs": ["lastNotNull"]},
+        "pieType": "donut",
+        "legend": {"displayMode": "table", "placement": "right", "calcs": ["value"]},
+        "tooltip": {"mode": "single"}
+      },
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []}
+    },
+
+    {
+      "id": 19, "type": "stat", "title": "Total Retrains",
+      "description": "Cumulative model retraining cycles triggered (drift + daily).",
+      "gridPos": {"x": 18, "y": 23, "w": 3, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"expr": "ml_retraining_total", "refId": "A", "instant": true}],
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "value", "graphMode": "area"},
+      "fieldConfig": {"defaults": {"unit": "short", "thresholds": {"mode": "absolute", "steps": [{"color": "blue", "value": null}]}}, "overrides": []}
+    },
+
+    {
+      "id": 191, "type": "stat", "title": "Last Retrain Result",
+      "description": "Did the last retraining improve the model (PROMOTED) or not (ROLLED BACK)?",
+      "gridPos": {"x": 21, "y": 23, "w": 3, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"expr": "ml_retraining_last_success", "refId": "A", "instant": true}],
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "background", "graphMode": "none"},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "mappings": [{"type": "value", "options": {
+            "0": {"text": "ROLLED BACK", "color": "orange"},
+            "1": {"text": "PROMOTED",    "color": "green"}
+          }}],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "orange", "value": null}, {"color": "green", "value": 1}]}
+        }, "overrides": []
+      }
+    },
+
+    {
+      "id": 192, "type": "stat", "title": "Model Version",
+      "description": "MLflow model version currently loaded in Flask.",
+      "gridPos": {"x": 18, "y": 27, "w": 3, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"expr": "ml_model_version", "refId": "A", "instant": true}],
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "value", "graphMode": "none"},
+      "fieldConfig": {"defaults": {"unit": "short", "thresholds": {"mode": "absolute", "steps": [{"color": "blue", "value": null}]}}, "overrides": []}
+    },
+
+    {
+      "id": 193, "type": "stat", "title": "Prediction Confidence",
+      "description": "Rolling avg of max class probability. Low confidence = uncertain model.",
+      "gridPos": {"x": 21, "y": 27, "w": 3, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"expr": "ml_prediction_confidence_avg", "refId": "A", "instant": true}],
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "background", "graphMode": "area"},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit", "decimals": 2,
+          "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "orange", "value": 0.55}, {"color": "green", "value": 0.70}]}
+        }, "overrides": []
+      }
+    },
+
+    {
+      "id": 20, "type": "row", "title": "📊 Error Budget & Live Alerts",
+      "gridPos": {"x": 0, "y": 31, "w": 24, "h": 1},
+      "collapsed": false
+    },
+
+    {
+      "id": 21, "type": "timeseries", "title": "SLO Error Budget Burn Rate",
+      "description": "How fast we are consuming the monthly error budget. Fast burn >14.4 = 1h budget consumed in 5m (triggers critical alert). Slow burn >1.0 sustained = steady depletion.",
+      "gridPos": {"x": 0, "y": 32, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [
+        {"expr": "slo:error_burn_rate_fast * 100", "legendFormat": "Fast Burn Rate (5m window)", "refId": "A"},
+        {"expr": "slo:error_burn_rate_slow * 100", "legendFormat": "Slow Burn Rate (1h window)", "refId": "B"},
+        {"expr": "vector(14.4)",                   "legendFormat": "Fast burn alert 14.4x",      "refId": "C"},
+        {"expr": "vector(1.0)",                    "legendFormat": "Steady burn 1.0x",            "refId": "D"}
+      ],
+      "options": {
+        "tooltip": {"mode": "multi"},
+        "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["last", "mean", "max"]}
+      },
+      "fieldConfig": {
+        "defaults": {"unit": "percentunit", "decimals": 2, "custom": {"lineWidth": 2, "fillOpacity": 10}},
+        "overrides": [
+          {"matcher": {"id": "byName", "options": "Fast burn alert 14.4x"}, "properties": [{"id": "color", "value": {"fixedColor": "red",    "mode": "fixed"}}, {"id": "custom.lineStyle", "value": {"dash": [10,10], "fill": "dash"}}, {"id": "custom.lineWidth", "value": 1}]},
+          {"matcher": {"id": "byName", "options": "Steady burn 1.0x"},      "properties": [{"id": "color", "value": {"fixedColor": "orange", "mode": "fixed"}}, {"id": "custom.lineStyle", "value": {"dash": [10,10], "fill": "dash"}}, {"id": "custom.lineWidth", "value": 1}]}
+        ]
+      }
+    },
+
+    {
+      "id": 22, "type": "alertlist", "title": "🔔 Active Firing Alerts",
+      "description": "All currently firing Prometheus alerts. Click to open Prometheus alert detail.",
+      "gridPos": {"x": 12, "y": 32, "w": 12, "h": 8},
+      "options": {
+        "groupMode": "tags",
+        "maxItems": 20,
+        "sortOrder": 1,
+        "dashboardAlerts": false,
+        "alertName": "",
+        "dashboardTitle": "",
+        "tags": [],
+        "stateFilter": {"firing": true, "pending": true, "noData": false, "normal": false, "error": false}
+      }
+    }
+
+  ]
+}
